@@ -1,4 +1,4 @@
-FROM golang:1.25 AS builder
+FROM golang:1.27.5 AS builder
 ARG TARGETOS
 ARG TARGETARCH
 
@@ -7,7 +7,7 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -o /workspace/bin/crowdsec-cilium-bouncer ./cmd
+RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -o /workspace/bin/crowdsec-cilium-bouncer ./cmd/crowdsec-cilium-bouncer
 
 FROM gcr.io/distroless/static:nonroot
 COPY --from=builder /workspace/bin/crowdsec-cilium-bouncer /crowdsec-cilium-bouncer

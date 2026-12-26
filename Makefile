@@ -3,7 +3,7 @@ APP_BIN ?= bin/crowdsec-cilium-bouncer
 .PHONY: build test fmt tidy clean
 
 build: ## Build the bouncer binary
-	go build -o $(APP_BIN) ./cmd
+	go build -o $(APP_BIN) ./cmd/crowdsec-cilium-bouncer
 
 test: ## Run unit tests
 	go test ./...

@@ -1,0 +1,22 @@
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: crowdsec-mail
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: maddy
+  enableDefaultDeny:
+    ingress: false
+  ingressDeny:
+    - fromCIDRSet:
+        - cidrGroupSelector:
+            matchLabels:
+              app.kubernetes.io/managed-by: crowdsec-cilium-bouncer
+      toPorts:
+        - ports:
+            - { port: "143", protocol: TCP }
+            - { port: "465", protocol: TCP }
+            - { port: "587", protocol: TCP }
+            - { port: "993", protocol: TCP }
