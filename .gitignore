@@ -1,4 +1,25 @@
-.cache/
-.gomodcache/
-bin/
-cover.out
+# Go
+/crowdsec-cilium-bouncer
+/dist/
+*.test
+coverage.out
+go.work
+go.work.sum
+
+# Local configuration
+.env
+.env.*
+!.env.example
+
+# Local Mise
+.mise.local.toml
+.mise.local.lock
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+
+# Generated dependency licenses
+/third_party_licenses/

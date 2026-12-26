@@ -1,0 +1,4 @@
+#!/bin/sh
+
+exec go-licenses save ./cmd/crowdsec-cilium-bouncer --save_path third_party_licenses --force \
+    --ignore github.com/hydazz/crowdsec-cilium-bouncer

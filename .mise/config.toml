@@ -1,0 +1,73 @@
+[tools]
+go = "1.27.5"
+"go:github.com/google/go-licenses/v2" = "v2.0.1"
+"go:golang.org/x/vuln/cmd/govulncheck" = "v1.11.0"
+golangci-lint = "2.16.0"
+lefthook = "2.3.3"
+arbitre = "v3.1.0"
+"github:oxc-project/oxc" = { version = "0.84.0", version_prefix = "oxfmt_v", matching_regex = "^oxfmt-", rename_exe = "oxfmt" }
+
+[settings]
+experimental = true
+pin = true
+lockfile = true
+
+[tasks.deps]
+run = "go mod download"
+
+[tasks.build]
+run = "go build -trimpath -ldflags '-X main.version=dev' -o crowdsec-cilium-bouncer ./cmd/crowdsec-cilium-bouncer"
+
+[tasks.tidy]
+run = "go mod tidy"
+
+[tasks.tidy-check]
+run = "go mod tidy -diff"
+
+[tasks.vulncheck]
+run = "govulncheck ./..."
+
+[tasks.test]
+run = ["go vet ./...", "go test -race -count=1 ./..."]
+
+[tasks.lint-fix]
+run = "golangci-lint run --fix"
+
+[tasks.lint]
+run = "golangci-lint run"
+
+[tasks.format]
+run = "go fmt ./..."
+
+[tasks.fmt-check]
+run = '''
+unformatted=$(gofmt -l .) || exit 1
+test -z "$unformatted" || { printf '%s\n' "$unformatted"; exit 1; }
+'''
+
+[tasks.clean]
+run = "rm -f crowdsec-cilium-bouncer coverage.out && rm -rf dist"
+
+[tasks.workflow-lint]
+run = "arbitre --shellcheck="
+
+[tasks.container-check]
+run = '''
+docker build --check --build-arg GO_VERSION="$(mise config get tools.go)" --build-arg GO_LICENSES_VERSION="$(mise tool go:github.com/google/go-licenses/v2 --requested)" .
+docker build --build-arg GO_VERSION="$(mise config get tools.go)" --build-arg GO_LICENSES_VERSION="$(mise tool go:github.com/google/go-licenses/v2 --requested)" -t crowdsec-cilium-bouncer:local .
+docker run --rm crowdsec-cilium-bouncer:local --version
+'''
+
+[tasks.check]
+run = [
+  { task = "fmt-check" },
+  { task = "tidy-check" },
+  { task = "lint" },
+  { task = "test" },
+  { task = "build" },
+  { task = "vulncheck" },
+  { task = "workflow-lint" },
+]
+
+[hooks]
+postinstall = "lefthook install"

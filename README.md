@@ -74,8 +74,9 @@ Port 8080 serves `/healthz`, `/readyz` and `/metrics`. Readiness reports whether
 ## 🛠️ Development
 
 ```sh
-go test -race ./...
-make build
+mise install
+mise run check
+mise run container-check
 ```
 
-The Go tests run locally without a cluster or LAPI credentials.
+The Go tests run locally without a cluster or LAPI credentials. The container check builds the image and runs `--version`.

@@ -1,40 +1,50 @@
 version: "2"
+
 run:
-  allow-parallel-runners: true
+  timeout: 5m
+
 linters:
-  default: none
+  default: standard
   enable:
+    - asciicheck
+    - bidichk
+    - bodyclose
     - copyloopvar
-    - dupl
-    - errcheck
-    - ginkgolinter
-    - goconst
-    - gocyclo
-    - govet
-    - ineffassign
-    - lll
-    - misspell
-    - nakedret
-    - prealloc
+    - durationcheck
+    - errorlint
+    - exhaustive
+    - gocheckcompilerdirectives
+    - gocritic
+    - modernize
+    - nilerr
+    - nolintlint
     - revive
-    - staticcheck
-    - unconvert
+    - sloglint
     - unparam
-    - unused
+    - usetesting
+    - wastedassign
+    - whitespace
   settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment
+        - shadow
+    nolintlint:
+      require-explanation: true
+      require-specific: true
     revive:
+      enable-default-rules: true
       rules:
-        - name: comment-spacings
-        - name: import-shadowing
-  exclusions:
-    generated: lax
-    rules:
-      - linters:
-          - lll
-        path: internal/
-formatters:
-  enable:
-    - gofmt
-    - goimports
-  exclusions:
-    generated: lax
+        - name: exported
+          disabled: true
+        - name: package-comments
+          disabled: true
+        - name: context-as-argument
+          arguments:
+            - allow-types-before: "*testing.T"
+    sloglint:
+      no-global: all
+      context: scope
+    usetesting:
+      os-temp-dir: true

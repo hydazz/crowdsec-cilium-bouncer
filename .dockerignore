@@ -1,3 +1,18 @@
-# More info: https://docs.docker.com/engine/reference/builder/#dockerignore-file
-# Ignore build and test binaries.
-bin/
+.git/
+.gitignore
+.dockerignore
+Dockerfile.dockerignore
+
+.env
+.env.*
+
+/crowdsec-cilium-bouncer
+/bin/
+/build/
+/tmp/
+/.gocache/
+*.log
+
+.DS_Store
+
+/third_party_licenses/
