@@ -15,14 +15,16 @@ import (
 )
 
 type lapi struct {
-	url, key string
-	client   *http.Client
+	url, key  string
+	userAgent string
+	client    *http.Client
 }
 
-func newLAPI(url, key string) *lapi {
+func newLAPI(url, key, version string) *lapi {
 	return &lapi{
-		url: strings.TrimRight(url, "/") + "/v1/decisions",
-		key: key,
+		url:       strings.TrimRight(url, "/") + "/v1/decisions",
+		key:       key,
+		userAgent: name + "/" + version,
 		client: &http.Client{
 			Timeout: 30 * time.Second,
 			// X-Api-Key must stay on the configured LAPI.
@@ -49,7 +51,7 @@ func (l *lapi) get(ctx context.Context, path string, dst any) error {
 		return err
 	}
 	req.Header.Set("X-Api-Key", l.key)
-	req.Header.Set("User-Agent", name)
+	req.Header.Set("User-Agent", l.userAgent)
 	resp, err := l.client.Do(req)
 	if err != nil {
 		return err

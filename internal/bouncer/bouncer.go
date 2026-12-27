@@ -22,8 +22,8 @@ type Bouncer struct {
 }
 
 // New targets the cluster's crowdsec-00 through crowdsec-15 groups.
-func New(url, key string, kube dynamic.Interface) *Bouncer {
-	return &Bouncer{api: newLAPI(url, key), client: kube.Resource(resource), metrics: newMetrics()}
+func New(url, key, version string, kube dynamic.Interface) *Bouncer {
+	return &Bouncer{api: newLAPI(url, key, version), client: kube.Resource(resource), metrics: newMetrics()}
 }
 
 // Run polls immediately and then at the configured interval until cancellation.

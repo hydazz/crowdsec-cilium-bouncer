@@ -132,6 +132,9 @@ func poll(t *testing.T, b *Bouncer, now time.Time, full bool, stream, snapshot s
 		if r.Method != http.MethodGet || r.Header.Get("X-Api-Key") != "test-key" || q.Get("type") != "ban" || q.Get("scopes") != "ip,range" {
 			t.Errorf("unexpected LAPI request: %s %s", r.Method, r.URL)
 		}
+		if got, want := r.UserAgent(), "crowdsec-cilium-bouncer/1.2.3"; got != want {
+			t.Errorf("%s User-Agent = %q, want %q", r.URL.Path, got, want)
+		}
 		switch r.URL.Path {
 		case "/v1/decisions/stream":
 			if q.Get("startup") != strconv.FormatBool(full) || q.Get("dedup") != "false" {
@@ -152,7 +155,7 @@ func poll(t *testing.T, b *Bouncer, now time.Time, full bool, stream, snapshot s
 		}
 	}))
 	defer server.Close()
-	b.api = newLAPI(server.URL+"/", "test-key")
+	b.api = newLAPI(server.URL+"/", "test-key", "1.2.3")
 	b.poll(t.Context(), now, slog.New(slog.DiscardHandler))
 	resp := httptest.NewRecorder()
 	b.Handler().ServeHTTP(resp, httptest.NewRequest(http.MethodGet, "/readyz", nil))

@@ -90,7 +90,7 @@ func run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("create Kubernetes client: %w", err)
 	}
-	syncer := bouncer.New(cfg.URL, cfg.Key, kube)
+	syncer := bouncer.New(cfg.URL, cfg.Key, version, kube)
 	server := &http.Server{
 		Addr:              ":8080",
 		Handler:           syncer.Handler(),
