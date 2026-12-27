@@ -1,5 +1,6 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["local>hydazz/.github:renovate-config"],
+  kubernetes: { managerFilePatterns: ["testdata/*.yaml"] },
   postUpdateOptions: ["gomodTidy", "gomodUpdateImportPaths"],
 }

@@ -1,0 +1,145 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "additionalProperties": false,
+  "properties": {
+    "crowdsec": {
+      "additionalProperties": false,
+      "description": "CrowdSec Local API and bouncer credentials.",
+      "properties": {
+        "existingSecret": {
+          "description": "Secret in the release namespace containing a dedicated bouncer key.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "existingSecretKey": {
+          "description": "Key within the Secret.",
+          "pattern": "^[A-Za-z0-9._-]+$",
+          "type": "string"
+        },
+        "url": {
+          "description": "CrowdSec Local API base URL.",
+          "pattern": "^https?://[^/?#@\\s]+(/[^?#\\s]*)?$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "existingSecret",
+        "existingSecretKey"
+      ],
+      "type": "object"
+    },
+    "deploymentAnnotations": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "description": "Annotations on the Deployment, e.g. for a Secret reloader.",
+      "required": [],
+      "type": "object"
+    },
+    "global": {
+      "description": "Global values are values that can be accessed from any chart or subchart by exactly the same name.",
+      "required": [],
+      "type": "object"
+    },
+    "image": {
+      "additionalProperties": false,
+      "properties": {
+        "digest": {
+          "description": "Clear the digest to use a different tag.",
+          "pattern": "^(sha256:[a-f0-9]{64})?$",
+          "type": "string"
+        },
+        "pullPolicy": {
+          "description": "Kubernetes image pull policy.",
+          "enum": [
+            "Always",
+            "IfNotPresent",
+            "Never"
+          ],
+          "type": "string"
+        },
+        "repository": {
+          "description": "Container image repository.",
+          "type": "string"
+        },
+        "tag": {
+          "description": "Image tag. Defaults to the chart appVersion.",
+          "type": "string"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "logLevel": {
+      "description": "JSON log level.",
+      "enum": [
+        "debug",
+        "info",
+        "warn",
+        "error"
+      ],
+      "type": "string"
+    },
+    "monitoring": {
+      "additionalProperties": false,
+      "properties": {
+        "serviceMonitor": {
+          "additionalProperties": false,
+          "properties": {
+            "enabled": {
+              "description": "Create a ClusterIP Service and a Prometheus Operator ServiceMonitor.",
+              "type": "boolean"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Additional labels for Prometheus discovery.",
+              "required": [],
+              "type": "object"
+            }
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "resources": {
+      "additionalProperties": false,
+      "description": "Container resource requests and limits.",
+      "properties": {
+        "limits": {
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "required": [],
+          "type": "object"
+        },
+        "requests": {
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number"
+            ]
+          },
+          "required": [],
+          "type": "object"
+        }
+      },
+      "required": [],
+      "type": "object"
+    },
+    "syncInterval": {
+      "description": "Time between polls, expressed as a Go duration.",
+      "type": "string"
+    }
+  },
+  "required": [],
+  "type": "object"
+}

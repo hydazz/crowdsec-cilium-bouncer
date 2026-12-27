@@ -1,0 +1,18 @@
+{{ template "chart.header" . }}
+
+{{ template "chart.description" . }}
+
+Install once per cluster. The bouncer needs a dedicated CrowdSec key in a Secret
+and the `cilium.io/v2` CiliumCIDRGroup CRD. The default Secret is
+`crowdsec-cilium-bouncer` with the key in `api-key`.
+
+```sh
+helm upgrade --install crowdsec-cilium-bouncer \
+  oci://ghcr.io/hydazz/charts/crowdsec-cilium-bouncer -n crowdsec
+```
+
+See the [installation and policy guide]({{ .Home }}#-installation) to register
+the key and choose which traffic to protect. Network policies and the CIDR groups
+remain in the cluster after uninstall.
+
+{{ template "chart.valuesSection" . }}

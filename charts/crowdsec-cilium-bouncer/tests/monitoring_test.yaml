@@ -1,0 +1,35 @@
+---
+suite: Prometheus discovery
+templates:
+  - monitoring.yaml
+tests:
+  - it: needs no Prometheus CRDs by default
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: exposes the HTTP port to the selected Prometheus instance
+    set:
+      monitoring.serviceMonitor:
+        enabled: true
+        labels:
+          release: prometheus
+    asserts:
+      - documentSelector:
+          path: kind
+          value: Service
+        equal:
+          path: spec.ports[0].name
+          value: http
+      - documentSelector:
+          path: kind
+          value: ServiceMonitor
+        equal:
+          path: spec.endpoints[0].port
+          value: http
+      - documentSelector:
+          path: kind
+          value: ServiceMonitor
+        equal:
+          path: metadata.labels.release
+          value: prometheus

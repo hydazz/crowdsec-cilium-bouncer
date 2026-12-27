@@ -12,7 +12,9 @@ A single Go process publishes CrowdSec bans as Cilium CIDR groups. Network polic
 
 ## Development
 
-Use `mise run check` for formatting, module tidiness, lint, race tests, the build, vulnerability checks and workflow lint. Run `mise run container-check` for packaging changes. Use `mise run tidy` after dependency changes.
+Use `mise run check` for Go, workflows and Helm lint and unit tests. Use `mise run tidy` after dependency changes. Run `mise run helm-test` for packaging changes. It includes `mise run container-check` and tests the packaged chart with Kind and a disposable LAPI.
+
+Edit the chart under `charts/crowdsec-cilium-bouncer`. Run `mise run generate` to refresh the chart README, values schema and `examples/install.yaml`. Release Please updates both versions in `Chart.yaml`. The release workflow pins the image digest in the published package.
 
 Keep normal tests independent of a cluster. Use synthetic decisions and documentation addresses. For live verification use a dedicated LAPI key and a disposable workload. CIDR groups are cluster-scoped, even when the test policy is namespaced.
 

@@ -78,8 +78,32 @@ jobs:
       - name: Check vulnerabilities
         run: mise run vulncheck
 
+  helm-check:
+    name: Helm Checks
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          install_args: --locked helm helm-docs aqua:dadav/helm-schema github:helm-unittest/helm-unittest yq
+
+      - name: Check generated chart files and standalone manifest
+        run: |
+          mise run generate
+          git add --intent-to-add -- charts examples/install.yaml
+          git diff --exit-code -- charts examples/install.yaml
+
+      - name: Lint chart and run Helm unit tests
+        run: mise run helm-check
+
   container-check:
-    name: Container Check
+    name: Container and Helm Integration
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -91,16 +115,17 @@ jobs:
       - name: Setup Mise
         uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          install: false
+          install_args: --locked helm kind kubectl
 
-      - name: Build and run container
-        run: mise run container-check
+      - name: Build the image and test the packaged chart in Kind
+        run: mise run helm-test
 
   status:
     if: ${{ !cancelled() }}
     name: Build Success
     needs:
       - checks
+      - helm-check
       - container-check
     runs-on: ubuntu-26.04
     timeout-minutes: 5

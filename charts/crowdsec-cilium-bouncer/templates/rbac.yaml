@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Release.Name | quote }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "crowdsec-cilium-bouncer.labels" . | nindent 4 }}
+---
+{{- /* All releases would write the same 16 groups. Give cluster RBAC a single owner. */}}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ .Chart.Name }}
+  labels:
+    {{- include "crowdsec-cilium-bouncer.labels" . | nindent 4 }}
+rules:
+  - apiGroups: ["cilium.io"]
+    resources: ["ciliumcidrgroups"]
+    resourceNames:
+      {{- range $i := until 16 }}
+      - {{ printf "crowdsec-%02d" $i }}
+      {{- end }}
+    verbs: ["get", "create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ .Chart.Name }}
+  labels:
+    {{- include "crowdsec-cilium-bouncer.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ .Chart.Name }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Release.Name | quote }}
+    namespace: {{ .Release.Namespace | quote }}

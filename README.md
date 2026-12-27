@@ -12,7 +12,7 @@ Publishes CrowdSec IP and range bans as [Cilium CIDR groups](https://docs.cilium
 
 Use a cluster that serves `cilium.io/v2` for `CiliumCIDRGroup` and supports `cidrGroupSelector`. Tested with Cilium 1.20.6 and CrowdSec 1.8.2.
 
-The [deployment](examples/install.yaml) assumes the CrowdSec Helm release is named `crowdsec` in the `crowdsec` namespace. Adjust the namespace and LAPI service address to match your installation. Register a dedicated bouncer key once.
+Install once per cluster. The [Helm chart](charts/crowdsec-cilium-bouncer) expects CrowdSec's Local API at `http://crowdsec-service:8080` in the release namespace. Register a dedicated bouncer key once and store it in a Secret.
 
 ```sh
 set -o pipefail
@@ -20,12 +20,17 @@ kubectl -n crowdsec exec deploy/crowdsec-lapi -- cscli bouncers add cilium -o ra
   tr -d '\r\n' |
   kubectl -n crowdsec create secret generic crowdsec-cilium-bouncer --from-file=api-key=/dev/stdin
 
-kubectl apply -f examples/install.yaml
+helm upgrade --install crowdsec-cilium-bouncer \
+  oci://ghcr.io/hydazz/charts/crowdsec-cilium-bouncer \
+  --namespace crowdsec --wait
+
 kubectl -n crowdsec rollout status deploy/crowdsec-cilium-bouncer
 kubectl -n crowdsec logs deploy/crowdsec-cilium-bouncer
 ```
 
-The deployment uses `ghcr.io/hydazz/crowdsec-cilium-bouncer:rolling`, the latest release for Linux amd64 and arm64. Pin a release tag or digest for repeatable deployments.
+Each published chart pins the matching Linux amd64/arm64 image by digest. Use `--version` to select a release. To reuse a Secret or change the LAPI address, set `crowdsec.existingSecret`, `crowdsec.existingSecretKey` and `crowdsec.url` in your [values](charts/crowdsec-cilium-bouncer/README.md#values).
+
+For a standalone install, create the same Secret and run `kubectl apply -f examples/install.yaml` in place of the Helm command. The [generated manifest](examples/install.yaml) uses the `rolling` tag.
 
 ## 🛡️ Enforcement
 
@@ -64,6 +69,8 @@ On startup, hourly and after a failed sync the bouncer reads the groups and requ
 
 Port 8080 serves `/healthz`, `/readyz` and `/metrics`. Readiness reports whether the last sync succeeded. Liveness is independent of CrowdSec and Kubernetes availability.
 
+With Prometheus Operator installed, set `monitoring.serviceMonitor.enabled` to `true` to create a Service and ServiceMonitor.
+
 | Metric                                                   | Meaning                                     |
 | -------------------------------------------------------- | ------------------------------------------- |
 | `crowdsec_cilium_bouncer_prefixes`                       | Unique prefixes at the last successful sync |
@@ -76,7 +83,9 @@ Port 8080 serves `/healthz`, `/readyz` and `/metrics`. Readiness reports whether
 ```sh
 mise install
 mise run check
-mise run container-check
+mise run helm-test
 ```
 
-The Go tests run locally without a cluster or LAPI credentials. The container check builds the image and runs `--version`.
+`mise run check` runs the Go and chart checks without a cluster. `mise run helm-test` builds the container, installs the packaged chart in a disposable Kind cluster and checks a ban and its removal against CrowdSec. It needs Docker. The test installs the Cilium CIDR group CRD and leaves packet enforcement to Cilium.
+
+Run `mise run generate` after editing the chart to refresh its README, values schema and standalone manifest.

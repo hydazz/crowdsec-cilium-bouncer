@@ -1,0 +1,62 @@
+---
+suite: Bouncer deployment
+templates:
+  - deployment.yaml
+tests:
+  - it: runs a single writer across upgrades
+    asserts:
+      - equal:
+          path: spec.replicas
+          value: 1
+      - equal:
+          path: spec.strategy.type
+          value: Recreate
+      - equal:
+          path: spec.template.spec.containers[0].readinessProbe.httpGet.path
+          value: /readyz
+      - equal:
+          path: spec.template.spec.containers[0].livenessProbe.httpGet.path
+          value: /healthz
+
+  - it: reads the key from an existing Secret and supports a reloader
+    set:
+      crowdsec:
+        url: https://lapi.example.org
+        existingSecret: crowdsec-secret
+        existingSecretKey: BOUNCER_KEY_cilium
+      deploymentAnnotations:
+        reloader.stakater.com/auto: "true"
+    asserts:
+      - equal:
+          path: metadata.annotations["reloader.stakater.com/auto"]
+          value: "true"
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CROWDSEC_URL
+            value: https://lapi.example.org
+      - contains:
+          path: spec.template.spec.containers[0].env
+          content:
+            name: CROWDSEC_BOUNCER_API_KEY
+            valueFrom:
+              secretKeyRef:
+                name: crowdsec-secret
+                key: BOUNCER_KEY_cilium
+
+  - it: pins the application version to the image built for that release
+    chart:
+      appVersion: 2.3.4
+    set:
+      image.digest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].image
+          value: ghcr.io/hydazz/crowdsec-cilium-bouncer:2.3.4@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+
+  - it: rejects a plaintext API key in Helm values
+    set:
+      crowdsec.apiKey: unexpected
+    asserts:
+      - failedTemplate:
+          errorPattern: apiKey

@@ -1,0 +1,51 @@
+---
+suite: Cluster permissions
+templates:
+  - rbac.yaml
+tests:
+  - it: confines access to the 16 groups owned by the bouncer
+    documentSelector:
+      path: kind
+      value: ClusterRole
+    asserts:
+      - equal:
+          path: rules
+          value:
+            - apiGroups: ["cilium.io"]
+              resources: ["ciliumcidrgroups"]
+              resourceNames:
+                - crowdsec-00
+                - crowdsec-01
+                - crowdsec-02
+                - crowdsec-03
+                - crowdsec-04
+                - crowdsec-05
+                - crowdsec-06
+                - crowdsec-07
+                - crowdsec-08
+                - crowdsec-09
+                - crowdsec-10
+                - crowdsec-11
+                - crowdsec-12
+                - crowdsec-13
+                - crowdsec-14
+                - crowdsec-15
+              verbs: ["get", "create", "patch"]
+
+  - it: binds only the release service account in its namespace
+    release:
+      name: bouncer
+      namespace: security
+    documentSelector:
+      path: kind
+      value: ClusterRoleBinding
+    asserts:
+      - equal:
+          path: subjects
+          value:
+            - kind: ServiceAccount
+              name: bouncer
+              namespace: security
+      - equal:
+          path: roleRef.name
+          value: crowdsec-cilium-bouncer

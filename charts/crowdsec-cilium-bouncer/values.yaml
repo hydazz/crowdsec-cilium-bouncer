@@ -1,0 +1,91 @@
+---
+# @schema
+# type: object
+# description: CrowdSec Local API and bouncer credentials.
+# required: [url, existingSecret, existingSecretKey]
+# @schema
+crowdsec:
+  # @schema
+  # type: string
+  # pattern: '^https?://[^/?#@\s]+(/[^?#\s]*)?$'
+  # @schema
+  # -- CrowdSec Local API base URL.
+  url: http://crowdsec-service:8080
+  # @schema
+  # type: string
+  # minLength: 1
+  # @schema
+  # -- Secret in the release namespace containing a dedicated bouncer key.
+  existingSecret: crowdsec-cilium-bouncer
+  # @schema
+  # type: string
+  # pattern: '^[A-Za-z0-9._-]+$'
+  # @schema
+  # -- Key within the Secret.
+  existingSecretKey: api-key
+
+# -- Time between polls, expressed as a Go duration.
+syncInterval: 10s
+# @schema
+# type: string
+# enum: [debug, info, warn, error]
+# @schema
+# -- JSON log level.
+logLevel: info
+
+image:
+  # -- Container image repository.
+  repository: ghcr.io/hydazz/crowdsec-cilium-bouncer
+  # -- Image tag. Defaults to the chart appVersion.
+  tag: ""
+  # @schema
+  # type: string
+  # pattern: '^(sha256:[a-f0-9]{64})?$'
+  # @schema
+  # -- Clear the digest to use a different tag.
+  # @default -- Matching image digest in published charts
+  digest: ""
+  # @schema
+  # type: string
+  # enum: [Always, IfNotPresent, Never]
+  # @schema
+  # -- Kubernetes image pull policy.
+  pullPolicy: IfNotPresent
+
+# @schema
+# type: object
+# additionalProperties:
+#   type: string
+# @schema
+# -- Annotations on the Deployment, e.g. for a Secret reloader.
+deploymentAnnotations: {}
+
+monitoring:
+  serviceMonitor:
+    # -- Create a ClusterIP Service and a Prometheus Operator ServiceMonitor.
+    enabled: false
+    # @schema
+    # type: object
+    # additionalProperties:
+    #   type: string
+    # @schema
+    # -- Additional labels for Prometheus discovery.
+    labels: {}
+
+# @schema
+# type: object
+# properties:
+#   requests:
+#     type: object
+#     additionalProperties: {type: [string, number]}
+#   limits:
+#     type: object
+#     additionalProperties: {type: [string, number]}
+# @schema
+# -- Container resource requests and limits.
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

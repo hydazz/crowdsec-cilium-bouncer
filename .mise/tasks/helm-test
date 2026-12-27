@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+#MISE description="Exercise the packaged chart with a disposable Kind cluster and CrowdSec LAPI"
+#MISE depends=["container-check"]
+set -euo pipefail
+
+# renovate: datasource=github-releases depName=cilium/cilium
+cilium=v1.20.6
+
+work=$(mktemp -d)
+export KUBECONFIG="$work/kubeconfig"
+cluster="bouncer-$RANDOM-$RANDOM"
+cleanup() {
+    if [[ -s "$KUBECONFIG" ]]; then
+        if [[ $1 != 0 ]]; then
+            kubectl get pods || true
+            kubectl logs crowdsec-service --tail=30 || true
+            kubectl logs deployment/bouncer --tail=30 || true
+        fi
+        kind delete cluster --name "$cluster"
+    fi
+    rm -rf "$work"
+}
+trap 'cleanup $?' EXIT
+
+kind create cluster --name "$cluster" --kubeconfig "$KUBECONFIG" --wait 2m
+kind load docker-image crowdsec-cilium-bouncer:local --name "$cluster"
+kubectl apply -f "https://raw.githubusercontent.com/cilium/cilium/$cilium/pkg/k8s/apis/cilium.io/client/crds/v2/ciliumcidrgroups.yaml"
+kubectl wait --for=condition=Established crd/ciliumcidrgroups.cilium.io
+kubectl apply -f testdata/crowdsec.yaml
+kubectl expose pod crowdsec-service --port=8080
+kubectl wait --for=condition=Ready pod/crowdsec-service --timeout=2m
+kubectl exec crowdsec-service -- cscli bouncers add cilium -o raw |
+    tr -d '\r\n' |
+    kubectl create secret generic crowdsec-cilium-bouncer --from-file=api-key=/dev/stdin
+kubectl exec crowdsec-service -- cscli decisions add --ip 192.0.2.42
+
+helm package charts/crowdsec-cilium-bouncer --destination "$work"
+helm install bouncer "$work"/*.tgz --wait --timeout 2m \
+    --set image.repository=crowdsec-cilium-bouncer,image.tag=local,image.pullPolicy=Never,syncInterval=1s
+
+group=$(kubectl get ciliumcidrgroups -l app.kubernetes.io/managed-by=crowdsec-cilium-bouncer -o name)
+kubectl get "$group" -o jsonpath='{.spec.externalCIDRs[*]}' | grep -Fx '192.0.2.42/32'
+kubectl exec crowdsec-service -- cscli decisions delete --ip 192.0.2.42
+deadline=$((SECONDS + 30))
+until kubectl get "$group" -o jsonpath='{.spec.externalCIDRs}' | grep -Fx '[]'; do
+    if (( SECONDS >= deadline )); then
+        echo "Timed out waiting for $group to empty" >&2
+        exit 1
+    fi
+    sleep 1
+done

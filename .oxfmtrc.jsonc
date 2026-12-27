@@ -1,4 +1,12 @@
 {
-  "ignorePatterns": ["CHANGELOG.md", ".release-please-manifest.json", ".mise/locks/"],
+  "ignorePatterns": [
+    "CHANGELOG.md",
+    ".release-please-manifest.json",
+    ".mise/locks/",
+    "charts/*/templates/",
+    "charts/*/README.md",
+    "charts/*/values.schema.json",
+    "examples/install.yaml",
+  ],
   "printWidth": 100,
 }

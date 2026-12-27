@@ -80,3 +80,64 @@ jobs:
         - registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+
+  helm:
+    name: Helm
+    needs: release
+    if: github.event_name == 'release'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      CHART: crowdsec-cilium-bouncer
+      MISE_NO_HOOKS: "1"
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Mise
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false
+          install_args: --locked helm yq cosign
+
+      - name: Pin the released image and package the chart
+        env:
+          IMAGE_DIGEST: ${{ needs.release.outputs.digest }}
+        run: |
+          export VERSION="${GITHUB_REF_NAME#v}"
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Invalid image digest"; exit 1; }
+          yq -e '.version == strenv(VERSION) and .appVersion == strenv(VERSION)' "charts/$CHART/Chart.yaml" ||
+            { echo "::error::Chart version and appVersion must match $VERSION"; exit 1; }
+          yq -i '.image.digest = strenv(IMAGE_DIGEST)' "charts/$CHART/values.yaml"
+          helm package "charts/$CHART" --destination "$RUNNER_TEMP"
+          archive="$RUNNER_TEMP/$CHART-$VERSION.tgz"
+          image=$(helm template "$CHART" "$archive" --show-only templates/deployment.yaml |
+            yq '.spec.template.spec.containers[] | select(.name == "bouncer") | .image')
+          [[ "$image" == "ghcr.io/$GITHUB_REPOSITORY:$VERSION@$IMAGE_DIGEST" ]] ||
+            { echo "::error::Unexpected bouncer image in packaged chart: $image"; exit 1; }
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Publish and sign chart
+        run: |
+          registry="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/charts"
+          helm push "$ARCHIVE" "oci://$registry" 2>&1 | tee "$RUNNER_TEMP/helm-push.log"
+          digest=$(awk '/^Digest: / { print $2 }' "$RUNNER_TEMP/helm-push.log")
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Missing chart digest"; exit 1; }
+          cosign sign --yes "$registry/$CHART@$digest"

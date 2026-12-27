@@ -1,0 +1,32 @@
+{{- if .Values.monitoring.serviceMonitor.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Release.Name | quote }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- include "crowdsec-cilium-bouncer.labels" . | nindent 4 }}
+spec:
+  selector:
+    {{- include "crowdsec-cilium-bouncer.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: {{ .Release.Name | quote }}
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    {{- $labels := include "crowdsec-cilium-bouncer.labels" . | fromYaml }}
+    {{- merge $labels .Values.monitoring.serviceMonitor.labels | toYaml | nindent 4 }}
+spec:
+  jobLabel: app.kubernetes.io/name
+  selector:
+    matchLabels:
+      {{- include "crowdsec-cilium-bouncer.selectorLabels" . | nindent 6 }}
+  endpoints:
+    - port: http
+{{- end }}
