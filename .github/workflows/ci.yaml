@@ -39,14 +39,14 @@ jobs:
         with:
           install_args: --locked go golangci-lint go:golang.org/x/vuln/cmd/govulncheck arbitre
 
-      - name: Resolve Go cache
+      - name: Go Cache Paths
         id: go-cache
         run: |
           echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
           echo "modules=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
           echo "version=$(go env GOVERSION)" >> "$GITHUB_OUTPUT"
 
-      - name: Cache Go modules and build
+      - name: Cache Go
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -55,27 +55,27 @@ jobs:
           key: ${{ runner.os }}-${{ runner.arch }}-go-${{ steps.go-cache.outputs.version }}-${{ hashFiles('go.sum') }}
           restore-keys: ${{ runner.os }}-${{ runner.arch }}-go-
 
-      - name: Lint workflows
+      - name: Lint Workflows
         env:
           GH_TOKEN: ${{ github.token }}
         run: arbitre --online --shellcheck= --format github
 
-      - name: Check Go formatting
+      - name: Check Go Formatting
         run: mise run fmt-check
 
-      - name: Check Go module tidiness
+      - name: Check Go Modules
         run: mise run tidy-check
 
-      - name: Run Go lint
+      - name: Go Lint
         run: mise run lint
 
-      - name: Run Go tests
+      - name: Go Tests
         run: mise run test
 
-      - name: Build application
+      - name: Build App
         run: mise run build
 
-      - name: Check vulnerabilities
+      - name: Check Vulnerabilities
         run: mise run vulncheck
 
   helm-check:
@@ -93,17 +93,17 @@ jobs:
         with:
           install_args: --locked helm helm-docs aqua:dadav/helm-schema github:helm-unittest/helm-unittest yq
 
-      - name: Check generated chart files and standalone manifest
+      - name: Check Generated Manifests
         run: |
           mise run generate
           git add --intent-to-add -- charts examples/install.yaml
           git diff --exit-code -- charts examples/install.yaml
 
-      - name: Lint chart and run Helm unit tests
+      - name: Check Helm Chart
         run: mise run helm-check
 
   container-check:
-    name: Container and Helm Integration
+    name: Helm Integration
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     steps:
@@ -117,7 +117,7 @@ jobs:
         with:
           install_args: --locked helm kind kubectl
 
-      - name: Build the image and test the packaged chart in Kind
+      - name: Test in Kind
         run: mise run helm-test
 
   status:
@@ -131,7 +131,7 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Check results
+      - name: Check Results
         env:
           RESULTS: ${{ toJSON(needs) }}
         run: jq -e 'all(.[]; .result == "success")' <<<"$RESULTS"

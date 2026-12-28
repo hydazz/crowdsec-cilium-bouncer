@@ -42,7 +42,7 @@ kubectl -n mail apply -f examples/mail.yaml
 
 For another workload, change the example's `endpointSelector` and `toPorts`. The `cidrGroupSelector` matches all groups labelled `app.kubernetes.io/managed-by: crowdsec-cilium-bouncer`. Keep `enableDefaultDeny.ingress` off so the rule alone does not put the selected pods into default-deny mode.
 
-Bans are shared across services. An HTTP ban can block mail, and a mail ban can reach an HTTP bouncer. Leave HTTP with your reverse proxy if you want it to serve a ban page. Cilium drops matching packets before the application can reply.
+CIDR groups are cluster-wide. A ban applies in every namespace with a matching policy. An HTTP ban can block mail, and a mail ban can reach an HTTP bouncer. Leave HTTP with your reverse proxy if you want it to serve a ban page. Cilium drops matching packets before the application can reply.
 
 Check that the original client IP reaches the selected pod. A proxy or source NAT can hide it. With Hubble enabled, use `hubble observe --to-pod mail/maddy-0` to check the source and verdict. The bouncer reads decisions from CrowdSec. Configure log acquisition and detection in CrowdSec separately.
 

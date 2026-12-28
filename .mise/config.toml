@@ -24,7 +24,7 @@ lockfile = true
 run = "go mod download"
 
 [tasks.build]
-run = "go build -trimpath -ldflags '-X main.version=dev' -o crowdsec-cilium-bouncer ./cmd/crowdsec-cilium-bouncer"
+run = 'go build -trimpath -ldflags "-X main.version=dev" -o crowdsec-cilium-bouncer ./cmd/crowdsec-cilium-bouncer'
 
 [tasks.tidy]
 run = "go mod tidy"
@@ -48,6 +48,7 @@ run = "golangci-lint run"
 run = "go fmt ./..."
 
 [tasks.fmt-check]
+shell = "sh -ec"
 run = '''
 unformatted=$(gofmt -l .) || exit 1
 test -z "$unformatted" || { printf '%s\n' "$unformatted"; exit 1; }
@@ -60,6 +61,7 @@ run = "rm -f crowdsec-cilium-bouncer coverage.out && rm -rf dist"
 run = "arbitre --shellcheck="
 
 [tasks.helm-check]
+shell = "sh -ec"
 run = '''
 chart=charts/crowdsec-cilium-bouncer
 helm lint --strict "$chart"
